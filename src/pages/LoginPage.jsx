@@ -1,11 +1,24 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../styles/login.css';
 
+const getSafeRedirect = (value) => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+    return trimmed;
+};
+
 export default function LoginPage() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
     const { login } = useAuth();
+
+    const redirectTarget =
+        getSafeRedirect(searchParams.get('redirect')) ||
+        getSafeRedirect(location.state?.redirectTo);
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -29,7 +42,7 @@ export default function LoginPage() {
 
         if (res.success) {
             setTimeout(() => {
-                navigate('/');
+                navigate(redirectTarget || '/');
             }, 1000);
         }
     };
@@ -131,7 +144,14 @@ export default function LoginPage() {
 
                     <div className="signup-text">
                         Don't have an account?
-                        <Link to="/signup" style={{ marginLeft: '4px' }}>
+                        <Link
+                            to={
+                                redirectTarget
+                                    ? `/signup?redirect=${encodeURIComponent(redirectTarget)}`
+                                    : '/signup'
+                            }
+                            style={{ marginLeft: '4px' }}
+                        >
                             Create one
                         </Link>
                     </div>

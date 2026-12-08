@@ -288,6 +288,18 @@ export default function AccountPage() {
                         </span>
                         Saved Wishlist
                     </button>
+                    <button
+                        type="button"
+                        className="sidebar-item"
+                        onClick={() => handleSectionClick('wishlist')}
+                    >
+                        <span className="sidebar-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
+                                <path d="M20.8 8.7c0 5-8.8 10.3-8.8 10.3S3.2 13.7 3.2 8.7C3.2 5.9 5.1 4 7.7 4c1.8 0 3.3 1 4.3 2.4C13 5 14.5 4 16.3 4c2.6 0 4.5 1.9 4.5 4.7z" />
+                            </svg>
+                        </span>
+                        Saved Cart
+                    </button>
 
                     
                     <button
@@ -583,35 +595,6 @@ export default function AccountPage() {
                                 </div>
                             </form>
                         )}
-                    </section>
-
-
-                    {/* QUICK LINKS */}
-                    <section className="quick-links-section">
-                        <div className="section-heading">
-                            <h2>Quick Links</h2>
-                        </div>
-
-                        <div className="quick-links-grid">
-                            <button
-                                type="button"
-                                className="quick-card"
-                                onClick={() => navigate('/wishlist')}
-                            >
-                                <div className="quick-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="22" height="22">
-                                        <path d="M20.8 8.7c0 5-8.8 10.3-8.8 10.3S3.2 13.7 3.2 8.7C3.2 5.9 5.1 4 7.7 4c1.8 0 3.3 1 4.3 2.4C13 5 14.5 4 16.3 4c2.6 0 4.5 1.9 4.5 4.7z" />
-                                    </svg>
-                                </div>
-
-                                <div className="quick-card-text">
-                                    <h3>Saved Wishlist</h3>
-                                    <p>View your favourite<br />products.</p>
-                                </div>
-
-                                <span className="card-arrow">→</span>
-                            </button>
-                        </div>
                     </section>
                 </div>
             </section>

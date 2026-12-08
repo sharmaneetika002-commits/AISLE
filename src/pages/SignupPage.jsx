@@ -1,11 +1,24 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../styles/signup.css';
 
+const getSafeRedirect = (value) => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+    return trimmed;
+};
+
 export default function SignupPage() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
     const { signup } = useAuth();
+
+    const redirectTarget =
+        getSafeRedirect(searchParams.get('redirect')) ||
+        getSafeRedirect(location.state?.redirectTo);
 
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -92,7 +105,7 @@ export default function SignupPage() {
         setIsSuccess(true);
 
         setTimeout(() => {
-            navigate('/');
+            navigate(redirectTarget || '/');
         }, 1500);
     };
 
@@ -312,7 +325,15 @@ export default function SignupPage() {
 
                     <div className="login-text">
                         Already have an account?
-                        <Link to="/login">Log in</Link>
+                        <Link
+                            to={
+                                redirectTarget
+                                    ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+                                    : '/login'
+                            }
+                        >
+                            Log in
+                        </Link>
                     </div>
                 </div>
             </main>
