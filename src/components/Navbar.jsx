@@ -7,7 +7,7 @@ export default function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const location = useLocation();
    const { cartCount } = useCart();
-    const { isSignedIn, userName } = useAuth();
+    const { isSignedIn, userName, userRole } = useAuth();
 
     const currentPath = location.pathname;
 
@@ -107,7 +107,7 @@ export default function Navbar() {
 
                     {isSignedIn && userInitial ? (
                         <Link
-                            to="/account"
+                            to={userRole === 'seller' ? '/seller/dashboard' : '/account'}
                             className="account-btn"
                             id="accountBtn"
                             aria-label={`Account: ${userName}`}
