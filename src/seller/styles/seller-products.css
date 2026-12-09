@@ -1,0 +1,301 @@
+/* =========================================================
+   AISLE — SELLER MY PRODUCTS PAGE & PRODUCT CARDS
+   ========================================================= */
+
+.seller-toolbar {
+    background: var(--seller-surface);
+    border: 1px solid var(--seller-border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.seller-search-box {
+    position: relative;
+    flex: 1 1 280px;
+}
+
+.seller-search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--seller-muted);
+    display: inline-flex;
+    pointer-events: none;
+}
+
+.seller-search-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.seller-search-box input {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 14px 10px 38px;
+    border: 1px solid var(--seller-border);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--seller-espresso);
+    font-size: 13.5px;
+    outline: none;
+}
+
+.seller-search-box input:focus {
+    border-color: var(--seller-caramel);
+}
+
+.seller-filter-group {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.seller-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.seller-filter-field label {
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--seller-muted);
+    font-weight: 600;
+}
+
+.seller-filter-field select {
+    min-width: 165px;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--seller-border);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--seller-espresso);
+    font-size: 13px;
+    outline: none;
+}
+
+.seller-filter-field select:focus {
+    border-color: var(--seller-caramel);
+}
+
+.seller-results-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    min-height: 24px;
+}
+
+.seller-results-count {
+    margin: 0;
+    font-size: 13px;
+    color: var(--seller-muted);
+}
+
+/* ================= PRODUCT CARDS GRID ================= */
+
+.seller-products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.seller-product-card {
+    background: var(--seller-surface);
+    border: 1px solid var(--seller-border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.seller-product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(48, 37, 31, 0.08);
+}
+
+.seller-product-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--seller-cream);
+    overflow: hidden;
+}
+
+.seller-product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.seller-product-img-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20px;
+    letter-spacing: 5px;
+    color: var(--seller-muted);
+}
+
+.seller-stock-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.seller-stock-badge--in {
+    background: var(--seller-success-bg);
+    color: var(--seller-success-text);
+}
+
+.seller-stock-badge--low {
+    background: var(--seller-warn-bg);
+    color: var(--seller-warn-text);
+}
+
+.seller-stock-badge--out {
+    background: var(--seller-danger-bg);
+    color: var(--seller-danger-text);
+}
+
+.seller-product-content {
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.seller-product-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.seller-tag {
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--seller-cream);
+    color: var(--seller-brown);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.seller-tag--muted {
+    background: #f1ece4;
+    color: var(--seller-muted);
+    font-weight: 500;
+}
+
+.seller-product-title {
+    margin: 0 0 6px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19px;
+    font-weight: 400;
+    color: var(--seller-espresso);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.seller-product-desc {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--seller-muted);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.seller-product-meta-row {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--seller-border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.seller-meta-label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--seller-muted);
+    margin-bottom: 3px;
+}
+
+.seller-product-price {
+    font-size: 17px;
+    color: var(--seller-espresso);
+}
+
+.seller-meta-right {
+    text-align: right;
+}
+
+.seller-meta-date {
+    font-size: 12px;
+    color: var(--seller-brown);
+}
+
+.seller-product-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.seller-product-actions .seller-btn {
+    flex: 1;
+}
+
+@media (max-width: 1140px) {
+    .seller-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .seller-products-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .seller-filter-group {
+        width: 100%;
+    }
+
+    .seller-filter-field {
+        flex: 1 1 140px;
+    }
+
+    .seller-filter-field select {
+        width: 100%;
+        min-width: 0;
+    }
+}
