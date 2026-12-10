@@ -19,6 +19,10 @@ import WishlistPage from './pages/WishlistPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import AccountPage from './pages/AccountPage';
+import SellerDashboard from './seller/pages/SellerDashboard';
+import AddProduct from './seller/pages/AddProduct';
+import MyProducts from './seller/pages/MyProducts';
+import EditProduct from './seller/pages/EditProduct';
 
 function ScrollToTop() {
     const { pathname, hash } = useLocation();
@@ -72,6 +76,12 @@ export default function App() {
                                 <Route path="/checkout" element={<MainLayout><CheckoutPage /></MainLayout>} />
                                 <Route path="/wishlist" element={<MainLayout><WishlistPage /></MainLayout>} />
                                 <Route path="/account" element={<MainLayout><AccountPage /></MainLayout>} />
+                                {/* Seller Studio Routes */}
+<Route path="/seller" element={<SellerDashboard />} />
+<Route path="/seller/dashboard" element={<SellerDashboard />} />
+<Route path="/seller/add-product" element={<AddProduct />} />
+<Route path="/seller/products" element={<MyProducts />} />
+<Route path="/seller/edit-product/:productId" element={<EditProduct />} />
 
                                 {/* Fallback route */}
                                 <Route path="*" element={<MainLayout><HomePage /></MainLayout>} />
@@ -83,3 +93,4 @@ export default function App() {
         </ToastProvider>
     );
 }
+

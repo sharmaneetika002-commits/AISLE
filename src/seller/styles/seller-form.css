@@ -1,0 +1,221 @@
+/* =========================================================
+   AISLE — SELLER ADD & EDIT PRODUCT FORM STYLES
+   ========================================================= */
+
+.seller-form-card {
+    background: var(--seller-surface);
+    border: 1px solid var(--seller-border);
+    border-radius: 18px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(48, 37, 31, 0.04);
+}
+
+.seller-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.seller-form-main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.seller-field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.seller-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.seller-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--seller-brown);
+}
+
+.seller-required {
+    color: #a64438;
+}
+
+.seller-field input,
+.seller-field select,
+.seller-field textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--seller-border);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--seller-espresso);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.seller-field textarea {
+    resize: vertical;
+    min-height: 118px;
+    line-height: 1.55;
+}
+
+.seller-field input:focus,
+.seller-field select:focus,
+.seller-field textarea:focus {
+    border-color: var(--seller-caramel);
+    box-shadow: 0 0 0 3px rgba(154, 112, 72, 0.12);
+}
+
+.seller-field input[aria-invalid="true"],
+.seller-field select[aria-invalid="true"],
+.seller-field textarea[aria-invalid="true"] {
+    border-color: #b4473b;
+}
+
+.seller-field-error {
+    margin: 0;
+    font-size: 12px;
+    color: var(--seller-danger-text);
+}
+
+/* ================= IMAGE UPLOADER ================= */
+
+.seller-file-input-hidden {
+    display: none;
+}
+
+.seller-upload-dropzone {
+    border: 1.5px dashed #c8bbae;
+    border-radius: 14px;
+    background: #ffffff;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.seller-upload-dropzone:hover,
+.seller-upload-dropzone--dragging {
+    border-color: var(--seller-caramel);
+    background: #fcfaf7;
+}
+
+.seller-upload-dropzone--error {
+    border-color: #b4473b;
+}
+
+.seller-upload-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--seller-cream);
+    color: var(--seller-caramel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.seller-upload-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.seller-upload-title {
+    margin: 0 0 6px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    color: var(--seller-espresso);
+}
+
+.seller-upload-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--seller-muted);
+    max-width: 230px;
+    line-height: 1.5;
+}
+
+.seller-image-preview-box {
+    border: 1px solid var(--seller-border);
+    border-radius: 14px;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.seller-image-preview {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+    background: var(--seller-cream);
+}
+
+.seller-image-preview-footer {
+    padding: 12px 14px;
+    border-top: 1px solid var(--seller-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.seller-image-filename {
+    font-size: 12px;
+    color: var(--seller-muted);
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.seller-image-preview-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* ================= FORM FOOTER ACTIONS ================= */
+
+.seller-form-actions {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--seller-border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+@media (max-width: 900px) {
+    .seller-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .seller-form-card {
+        padding: 20px 18px;
+    }
+
+    .seller-field-row {
+        grid-template-columns: 1fr;
+    }
+
+    .seller-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+}
