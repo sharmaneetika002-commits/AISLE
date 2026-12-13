@@ -45,6 +45,11 @@ function normalizeProductRecord(raw) {
         name: typeof raw.name === 'string' ? raw.name.trim() : '',
         price: Number.isFinite(numericPrice) ? numericPrice : 0,
         description: typeof raw.description === 'string' ? raw.description.trim() : '',
+
+        material: typeof raw.material === 'string' ? raw.material.trim() : '',
+        dimensions: typeof raw.dimensions === 'string' ? raw.dimensions.trim() : '',
+        availability: typeof raw.availability === 'string' ? raw.availability.trim() : '',
+
         category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : 'Other',
         room: typeof raw.room === 'string' && raw.room.trim() ? raw.room.trim() : 'Other',
         image: typeof raw.image === 'string' ? raw.image : '',
@@ -360,112 +365,118 @@ export function validateSellerProductFields(values) {
             name,
             price: Number.isFinite(price) ? Math.round(price * 100) / 100 : 0,
             description,
+
+            material: typeof values.material === 'string' ? values.material.trim() : '',
+            dimensions: typeof values.dimensions === 'string' ? values.dimensions.trim() : '',
+            availability: typeof values.availability === 'string' ? values.availability.trim() : '',
+
             category,
             room,
             stock: Number.isInteger(stockNum) && stockNum >= 0 ? stockNum : 0,
             image
-        }
+                }
     };
 }
+    
 
-function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result === 'string') {
-                resolve(reader.result);
-            } else {
-                reject(new Error('Could not read the selected image file.'));
+    function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (typeof reader.result === 'string') {
+                    resolve(reader.result);
+                } else {
+                    reject(new Error('Could not read the selected image file.'));
+                }
+            };
+            reader.onerror = () => reject(new Error('Failed to read the selected image file.'));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function optimizeImageDataUrl(dataUrl, originalType) {
+        return new Promise((resolve) => {
+            if (typeof Image === 'undefined' || typeof document === 'undefined') {
+                resolve(dataUrl);
+                return;
             }
-        };
-        reader.onerror = () => reject(new Error('Failed to read the selected image file.'));
-        reader.readAsDataURL(file);
-    });
-}
 
-function optimizeImageDataUrl(dataUrl, originalType) {
-    return new Promise((resolve) => {
-        if (typeof Image === 'undefined' || typeof document === 'undefined') {
-            resolve(dataUrl);
-            return;
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const maxSide = Math.max(img.width, img.height);
+                    const needsResize = maxSide > TARGET_IMAGE_MAX_DIMENSION;
+                    const needsCompression = dataUrl.length > 260 * 1024;
+
+                    if (!needsResize && !needsCompression) {
+                        resolve(dataUrl);
+                        return;
+                    }
+
+                    const scale = needsResize ? TARGET_IMAGE_MAX_DIMENSION / maxSide : 1;
+                    const width = Math.max(1, Math.round(img.width * scale));
+                    const height = Math.max(1, Math.round(img.height * scale));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        resolve(dataUrl);
+                        return;
+                    }
+
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const outputMime = originalType === 'image/png' ? 'image/webp' : 'image/jpeg';
+                    const compressed = canvas.toDataURL(outputMime, 0.82);
+
+                    resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+                } catch (error) {
+                    resolve(dataUrl);
+                }
+            };
+            img.onerror = () => resolve(dataUrl);
+            img.src = dataUrl;
+        });
+    }
+
+    /**
+     * Validates and converts an uploaded image file to a storage-friendly Data URL.
+     */
+    export async function processProductImageFile(file) {
+        if (!file) {
+            return { success: false, dataUrl: '', error: 'No image file was selected.' };
         }
 
-        const img = new Image();
-        img.onload = () => {
-            try {
-                const maxSide = Math.max(img.width, img.height);
-                const needsResize = maxSide > TARGET_IMAGE_MAX_DIMENSION;
-                const needsCompression = dataUrl.length > 260 * 1024;
+        if (!file.type || !file.type.startsWith('image/')) {
+            return {
+                success: false,
+                dataUrl: '',
+                error: 'Please select a valid image file (JPG, PNG, WEBP, or GIF).'
+            };
+        }
 
-                if (!needsResize && !needsCompression) {
-                    resolve(dataUrl);
-                    return;
-                }
+        if (file.size > MAX_RAW_IMAGE_BYTES) {
+            return {
+                success: false,
+                dataUrl: '',
+                error: 'Image file is too large (max 8 MB). Please choose a smaller image.'
+            };
+        }
 
-                const scale = needsResize ? TARGET_IMAGE_MAX_DIMENSION / maxSide : 1;
-                const width = Math.max(1, Math.round(img.width * scale));
-                const height = Math.max(1, Math.round(img.height * scale));
-
-                const canvas = document.createElement('canvas');
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) {
-                    resolve(dataUrl);
-                    return;
-                }
-
-                ctx.drawImage(img, 0, 0, width, height);
-                const outputMime = originalType === 'image/png' ? 'image/webp' : 'image/jpeg';
-                const compressed = canvas.toDataURL(outputMime, 0.82);
-
-                resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
-            } catch (error) {
-                resolve(dataUrl);
-            }
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-    });
-}
-
-/**
- * Validates and converts an uploaded image file to a storage-friendly Data URL.
- */
-export async function processProductImageFile(file) {
-    if (!file) {
-        return { success: false, dataUrl: '', error: 'No image file was selected.' };
+        try {
+            const rawDataUrl = await readFileAsDataUrl(file);
+            const optimizedDataUrl = await optimizeImageDataUrl(rawDataUrl, file.type);
+            return {
+                success: true,
+                dataUrl: optimizedDataUrl,
+                error: null
+            };
+        } catch (error) {
+            return {
+                success: false,
+                dataUrl: '',
+                error: error?.message || 'Unable to process the selected image.'
+            };
+        }
     }
-
-    if (!file.type || !file.type.startsWith('image/')) {
-        return {
-            success: false,
-            dataUrl: '',
-            error: 'Please select a valid image file (JPG, PNG, WEBP, or GIF).'
-        };
-    }
-
-    if (file.size > MAX_RAW_IMAGE_BYTES) {
-        return {
-            success: false,
-            dataUrl: '',
-            error: 'Image file is too large (max 8 MB). Please choose a smaller image.'
-        };
-    }
-
-    try {
-        const rawDataUrl = await readFileAsDataUrl(file);
-        const optimizedDataUrl = await optimizeImageDataUrl(rawDataUrl, file.type);
-        return {
-            success: true,
-            dataUrl: optimizedDataUrl,
-            error: null
-        };
-    } catch (error) {
-        return {
-            success: false,
-            dataUrl: '',
-            error: error?.message || 'Unable to process the selected image.'
-        };
-    }
-}

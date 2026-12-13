@@ -10,6 +10,9 @@ const EMPTY_VALUES = {
     name: '',
     price: '',
     description: '',
+    material: '',
+    dimensions: '',
+    availability: '',
     category: '',
     room: '',
     image: '',
@@ -310,6 +313,46 @@ export default function ProductForm({
                                 {errors.description}
                             </p>
                         )}
+                    </div>
+                    <div className="seller-field-row">
+                        <div className="seller-field">
+                            <label htmlFor="seller-product-material">
+                                Material <span className="seller-optional">(Optional)</span>
+                            </label>
+                            <input
+                                id="seller-product-material"
+                                type="text"
+                                placeholder="e.g., Solid teak wood, velvet"
+                                value={values.material}
+                                onChange={(e) => updateField('material', e.target.value)}
+                            />
+                        </div>
+
+                        <div className="seller-field">
+                            <label htmlFor="seller-product-dimensions">
+                                Dimensions <span className="seller-optional">(Optional)</span>
+                            </label>
+                            <input
+                                id="seller-product-dimensions"
+                                type="text"
+                                placeholder="e.g., 75 × 60 × 85 cm"
+                                value={values.dimensions}
+                                onChange={(e) => updateField('dimensions', e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="seller-field">
+                        <label htmlFor="seller-product-availability">
+                            Availability Details <span className="seller-optional">(Optional)</span>
+                        </label>
+                        <input
+                            id="seller-product-availability"
+                            type="text"
+                            placeholder="e.g., Ready to ship, Made to order"
+                            value={values.availability}
+                            onChange={(e) => updateField('availability', e.target.value)}
+                        />
                     </div>
                 </div>
 

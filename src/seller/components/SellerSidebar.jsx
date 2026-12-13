@@ -6,7 +6,6 @@ export default function SellerSidebar({
     sellerIdentity,
     mobileOpen,
     onCloseMobile,
-    onRequestLogout
 }) {
     const location = useLocation();
     const pathname = location.pathname;
@@ -149,25 +148,7 @@ export default function SellerSidebar({
                         <span>View Storefront</span>
                     </Link>
 
-                    {sellerIdentity?.isAuthenticated && (
-                        <button
-                            type="button"
-                            className="seller-nav-item seller-nav-item--logout"
-                            onClick={() => {
-                                handleNavClick();
-                                if (onRequestLogout) onRequestLogout();
-                            }}
-                        >
-                            <span className="seller-nav-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                    <path d="M16 17l5-5-5-5" />
-                                    <path d="M21 12H9" />
-                                </svg>
-                            </span>
-                            <span>Logout</span>
-                        </button>
-                    )}
+                   
                 </div>
             </aside>
         </>

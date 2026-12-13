@@ -219,3 +219,172 @@
         align-items: stretch;
     }
 }
+
+/* =========================================================
+   AISLE — SELLER REGISTRATION PAGE
+   ========================================================= */
+
+.seller-form-page {
+    min-height: 100vh;
+    background: #f8f5f0;
+    padding: 65px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.seller-form-container {
+    width: 100%;
+    max-width: 680px;
+    background: #fffefa;
+    border: 1px solid #e8dfd5;
+    border-radius: 18px;
+    padding: 42px 48px;
+    box-shadow: 0 12px 35px rgba(48, 37, 31, 0.06);
+}
+
+.seller-form-header {
+    margin-bottom: 30px;
+}
+
+.seller-form-eyebrow {
+    display: inline-block;
+    color: #9a7048;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.seller-form-header h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 36px;
+    font-weight: 500;
+    color: #382c25;
+    margin: 0 0 12px;
+}
+
+.seller-form-header p {
+    color: #81766d;
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+.seller-form-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 21px;
+}
+
+.seller-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.seller-form-group label {
+    color: #514237;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.seller-form-group input,
+.seller-form-group select,
+.seller-form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    border: 1px solid #ded4c9;
+    border-radius: 9px;
+    background: #fff;
+    color: #382c25;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.seller-form-group input:focus,
+.seller-form-group select:focus,
+.seller-form-group textarea:focus {
+    border-color: #a17a55;
+    box-shadow: 0 0 0 3px rgba(154, 112, 72, 0.12);
+}
+
+.seller-form-group textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.6;
+}
+
+.seller-form-group input::placeholder,
+.seller-form-group textarea::placeholder {
+    color: #aaa097;
+}
+
+.seller-submit-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 15px 20px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 9px;
+    background: #594536;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.seller-submit-btn:hover {
+    background: #806044;
+    transform: translateY(-1px);
+}
+
+.seller-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.seller-form-error {
+    color: #b4473b;
+    background: #fff2ef;
+    border: 1px solid #f0d1cb;
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-size: 13px;
+    margin: 0;
+}
+
+.seller-form-footer {
+    margin: 22px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid #eee7df;
+    color: #91857a;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+    .seller-form-page {
+        padding: 25px 14px;
+    }
+
+    .seller-form-container {
+        padding: 28px 22px;
+    }
+
+    .seller-form-header h1 {
+        font-size: 29px;
+    }
+}

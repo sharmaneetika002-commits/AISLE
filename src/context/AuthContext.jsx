@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
             const raw = localStorage.getItem('aisleUser');
             const parsed = raw ? JSON.parse(raw) : null;
             setCurrentUser(parsed);
-            
+
             const name = localStorage.getItem('aisleUserName') || (parsed && (parsed.firstName || parsed.name)) || '';
             const email = localStorage.getItem('aisleUserEmail') || (parsed && parsed.email) || '';
             setUserName(name);
@@ -54,12 +54,36 @@ export function AuthProvider({ children }) {
         }
     };
 
+    const updateCurrentUser = (updates) => {
+        if (!currentUser || !updates || typeof updates !== 'object') {
+            return false;
+        }
+
+        // Preserve existing account details and update only the supplied fields.
+        const updatedUser = {
+            ...currentUser,
+            ...updates
+        };
+
+        // Save the updated account.
+        localStorage.setItem('aisleUser', JSON.stringify(updatedUser));
+
+        // Notify other components that the account has changed.
+        window.dispatchEvent(new Event('aisleLoginUpdated'));
+
+        // Refresh AuthContext state.
+        refreshAuth();
+
+        return true;
+    };
+
+
     const signup = (user) => {
         localStorage.setItem('aisleUser', JSON.stringify(user));
         localStorage.setItem('aisleSignedIn', 'true');
         localStorage.setItem('aisleUserName', user.firstName);
         localStorage.setItem('aisleUserEmail', user.email);
-        
+
         window.dispatchEvent(new Event('aisleLoginUpdated'));
         refreshAuth();
 
@@ -139,7 +163,9 @@ export function AuthProvider({ children }) {
             login,
             signup,
             logout,
-            refreshAuth
+            refreshAuth,
+            updateCurrentUser
+
         }}>
             {children}
         </AuthContext.Provider>

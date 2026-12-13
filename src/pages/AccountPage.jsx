@@ -9,6 +9,7 @@ export default function AccountPage() {
     const navigate = useNavigate();
 
     const {
+        isSignedIn,
         userName,
         userEmail,
         currentUser,
@@ -43,7 +44,7 @@ export default function AccountPage() {
         (currentUser?.deliveryAddress
             ? [{ ...currentUser.deliveryAddress, id: 'legacy-address', label: 'Home', isDefault: true }]
             : []);
-    
+
     useEffect(() => {
         setFirstName(currentUser?.firstName || '');
         setLastName(
@@ -301,7 +302,7 @@ export default function AccountPage() {
                         Saved Cart
                     </button>
 
-                    
+
                     <button
                         type="button"
                         className={`sidebar-item ${activeSection === 'help' ? 'active' : ''}`}
@@ -346,7 +347,44 @@ export default function AccountPage() {
                         </div>
                     </section>
 
-                    
+
+
+                    {/* SELLER STUDIO */}
+                    {isSignedIn && (
+                        <section className="account-form-section seller-account-section">
+                            <div className="section-heading">
+                                <h2>Seller Studio</h2>
+                            </div>
+
+                            {currentUser?.isSeller ? (
+                                <>
+                                    <p>
+                                        Welcome, {currentUser.sellerProfile?.businessName || userName}!
+                                        Manage your furniture business and products through
+                                        your Seller Dashboard.
+                                    </p>
+
+                                    <Link to="/seller/dashboard" className="account-action-button">
+                                        Open Seller Dashboard →
+                                    </Link>
+                                </>
+                            ) : (
+                                <>
+                                    <p>
+                                        Have beautiful furniture you'd like to sell?
+                                        Join AISLE as a seller and showcase your products
+                                        to customers.
+                                    </p>
+
+                                    <Link to="/seller/register" className="account-action-button">
+                                        Become a Seller →
+                                    </Link>
+                                </>
+                            )}
+                        </section>
+                    )}
+
+
                     {/* PROFILE DETAILS */}
                     <section className="account-form-section" id="profile-details">
                         <div className="section-heading">
@@ -600,6 +638,7 @@ export default function AccountPage() {
             </section>
 
             {/* LOGOUT MODAL */}
+
             {showLogoutModal && (
                 <div
                     className="modal-overlay show"
@@ -631,7 +670,8 @@ export default function AccountPage() {
                         </div>
                     </div>
                 </div>
-            )}
-        </main>
+            )
+            }
+        </main >
     );
 }
