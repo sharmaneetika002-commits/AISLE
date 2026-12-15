@@ -1,3 +1,4 @@
+
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
@@ -22,6 +23,12 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import AccountPage from './pages/AccountPage';
 
+import SellerDashboard from './seller/pages/SellerDashboard';
+import AddProduct from './seller/pages/AddProduct';
+import MyProducts from './seller/pages/MyProducts';
+import EditProduct from './seller/pages/EditProduct';
+import SellerRegistration from './seller/pages/SellerRegistration';
+
 function ScrollToTop() {
     const { pathname, hash } = useLocation();
 
@@ -29,11 +36,13 @@ function ScrollToTop() {
         if (hash) {
             const id = hash.replace('#', '');
             const elem = document.getElementById(id);
+
             if (elem) {
                 elem.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
         }
+
         window.scrollTo(0, 0);
     }, [pathname, hash]);
 
@@ -58,12 +67,13 @@ export default function App() {
                     <AuthProvider>
                         <BrowserRouter>
                             <ScrollToTop />
+
                             <Routes>
-                                {/* Auth pages with custom minimal header */}
+                                {/* Authentication pages */}
                                 <Route path="/login" element={<LoginPage />} />
                                 <Route path="/signup" element={<SignupPage />} />
 
-                                {/* Standard pages with shared Navbar and Footer */}
+                                {/* Standard website pages */}
                                 <Route path="/" element={<MainLayout><HomePage /></MainLayout>} />
                                 <Route path="/home" element={<MainLayout><HomePage /></MainLayout>} />
                                 <Route path="/products" element={<MainLayout><ProductsPage /></MainLayout>} />
@@ -129,9 +139,26 @@ export default function App() {
                                     }
                                 />
 
+                                {/* Seller registration */}
+                                <Route
+                                    path="/seller/register"
+                                    element={<SellerRegistration />}
+                                />
+
+                                {/* Seller Studio */}
+                                <Route path="/seller" element={<SellerDashboard />} />
+                                <Route path="/seller/dashboard" element={<SellerDashboard />} />
+                                <Route path="/seller/add-product" element={<AddProduct />} />
+                                <Route path="/seller/products" element={<MyProducts />} />
+                                <Route path="/seller/edit-product/:productId" element={<EditProduct />} />
+
                                 {/* Fallback route */}
-                                <Route path="*" element={<MainLayout><HomePage /></MainLayout>} />
+                                <Route
+                                    path="*"
+                                    element={<MainLayout><HomePage /></MainLayout>}
+                                />
                             </Routes>
+
                         </BrowserRouter>
                     </AuthProvider>
                 </WishlistProvider>

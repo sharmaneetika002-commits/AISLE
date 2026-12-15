@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { products, money, productDetails, demoReviews } from '../data/products';
+import { getAllSellerProducts } from '../seller/utils/sellerProductStorage';
+import {
+    SELLER_PRODUCTS_EVENT,
+    SELLER_PRODUCTS_STORAGE_KEY
+} from '../seller/utils/sellerConstants';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -20,6 +25,22 @@ const readStoredUserReviews = () => {
     } catch (e) {
         return {};
     }
+};
+const normalizeRoom = (room = '') => {
+    const value = room.toLowerCase().trim();
+
+    const roomMap = {
+        'living room': 'living',
+        'living': 'living',
+        'bedroom': 'bedroom',
+        'dining room': 'dining',
+        'dining': 'dining',
+        'study room': 'study',
+        'study': 'study',
+        'outdoor': 'outdoor'
+    };
+
+    return roomMap[value] || value;
 };
 
 const formatLocalIsoDate = () => {
@@ -125,6 +146,37 @@ export default function ProductsPage() {
     const [reviewSort, setReviewSort] = useState('newest');
     const [reviewRatingFilter, setReviewRatingFilter] = useState('all');
     const [userReviewsByProduct, setUserReviewsByProduct] = useState(readStoredUserReviews);
+    // Seller-added products from localStorage
+const [sellerProducts, setSellerProducts] = useState(getAllSellerProducts);
+
+// Combine original AISLE products with seller-added products
+const catalogueProducts = useMemo(
+    () => [...products, ...sellerProducts],
+    [sellerProducts]
+);
+
+// Refresh seller products whenever the seller adds, edits or deletes a product
+useEffect(() => {
+    const refreshSellerProducts = () => {
+        setSellerProducts(getAllSellerProducts());
+    };
+
+    window.addEventListener(SELLER_PRODUCTS_EVENT, refreshSellerProducts);
+
+    // Also listen for changes made in another browser tab
+    const handleStorage = (event) => {
+        if (event.key === SELLER_PRODUCTS_STORAGE_KEY) {
+            refreshSellerProducts();
+        }
+    };
+
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+        window.removeEventListener(SELLER_PRODUCTS_EVENT, refreshSellerProducts);
+        window.removeEventListener('storage', handleStorage);
+    };
+}, []);
 
     // Write a Review state
     const [showReviewForm, setShowReviewForm] = useState(false);
@@ -147,7 +199,7 @@ export default function ProductsPage() {
 
         const productParam = searchParams.get('product');
         if (productParam) {
-            const matchedProduct = products.find((p) => p.id === productParam);
+            const matchedProduct = catalogueProducts.find((p) => p.id === productParam);
             if (matchedProduct) {
                 if (searchParams.get('writeReview') === '1' && isSignedIn) {
                     pendingWriteReviewRef.current = true;
@@ -231,7 +283,7 @@ export default function ProductsPage() {
     };
 
     const filteredProducts = useMemo(() => {
-        let list = products.filter(product => {
+        let list = catalogueProducts.filter(product => {
             // Category match
             const normalizedCategory = (product.category || '')
                 .toLowerCase()
@@ -251,7 +303,7 @@ export default function ProductsPage() {
             // Room match
             const roomMatch =
                 selectedRooms.length === 0 ||
-                selectedRooms.includes(product.room);
+                selectedRooms.includes(normalizeRoom(product.room));
 
             // Style match
             const styleMatch =
@@ -283,7 +335,7 @@ export default function ProductsPage() {
         }
 
         return list;
-    }, [selectedCategories, selectedRooms, selectedStyles, selectedPrice, sortValue]);
+    }, [catalogueProducts, selectedCategories, selectedRooms, selectedStyles, selectedPrice, sortValue]);
 
     const quickViewAllReviews = useMemo(() => {
         if (!quickViewProduct) return [];
@@ -464,9 +516,7 @@ export default function ProductsPage() {
         : null;
 
     // Details for the product currently open in Quick View (not a hook, safe before return)
-    const quickViewDetails = quickViewProduct
-        ? productDetails[quickViewProduct.id]
-        : null;
+    const quickViewDetails = quickViewProduct || null;
 
     return (
         <main>
@@ -487,7 +537,7 @@ export default function ProductsPage() {
                         <span className="eyebrow">FULL CATALOGUE</span>
                         <h2>Shop all products</h2>
                         <p id="resultText">
-                            Showing {filteredProducts.length} of {products.length} products
+                            Showing {filteredProducts.length} of {catalogueProducts.length} products
                         </p>
                     </div>
 
@@ -806,8 +856,7 @@ export default function ProductsPage() {
                                 <h4>Product details</h4>
 
                                 <p className="quick-view-description">
-                                    {quickViewDetails?.description
-                                        || `${quickViewProduct.name} is part of the Aisle furniture collection.`}
+                                    {quickViewProduct.description || 'No description available.'}
                                 </p>
 
                                 <dl className="quick-view-specs">
