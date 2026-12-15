@@ -73,7 +73,7 @@ export default function AccountPage() {
     const handleConfirmLogout = () => {
         logout();
         setShowLogoutModal(false);
-        navigate('/signup');
+        navigate('/login', { replace: true });
     };
 
     const updateStoredUser = (changes) => {

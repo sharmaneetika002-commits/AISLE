@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, DEFAULT_ROLE, isValidRole } from '../context/AuthContext';
 import '../styles/signup.css';
 
 const getSafeRedirect = (value) => {
@@ -29,9 +29,19 @@ export default function SignupPage() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [agreeTerms, setAgreeTerms] = useState(true);
+    const [accountType, setAccountType] = useState(DEFAULT_ROLE);
 
     const [message, setMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
+    const redirectTimerRef = useRef(null);
+
+    useEffect(() => {
+        return () => {
+            if (redirectTimerRef.current) {
+                clearTimeout(redirectTimerRef.current);
+            }
+        };
+    }, []);
 
     const [addressLine, setAddressLine] = useState('');
     const [landmark, setLandmark] = useState('');
@@ -54,6 +64,12 @@ export default function SignupPage() {
     const handleSubmit = (e) => {
         e.preventDefault();
         setMessage('');
+
+        if (!isValidRole(accountType)) {
+            setMessage('Please select whether you are registering as a Buyer or Seller.');
+            setIsSuccess(false);
+            return;
+        }
 
         if (!/^[6-9][0-9]{9}$/.test(phone)) {
             setPhoneError('Please enter a valid Indian mobile number.');
@@ -88,6 +104,7 @@ export default function SignupPage() {
             email: email.trim(),
             phone: phone.trim(),
             password: password,
+            role: accountType,
             deliveryAddress: hasAddress
                 ? {
                     addressLine: addressLine.trim(),
@@ -102,10 +119,22 @@ export default function SignupPage() {
 
         const res = signup(user);
         setMessage(res.message);
-        setIsSuccess(true);
+        setIsSuccess(Boolean(res.success));
 
-        setTimeout(() => {
-            navigate(redirectTarget || '/');
+        if (!res.success) {
+            return;
+        }
+
+        const destination =
+            res.role === 'seller'
+                ? (redirectTarget && redirectTarget.startsWith('/seller') ? redirectTarget : '/seller/dashboard')
+                : (redirectTarget && !redirectTarget.startsWith('/seller') ? redirectTarget : '/');
+
+        if (redirectTimerRef.current) {
+            clearTimeout(redirectTimerRef.current);
+        }
+        redirectTimerRef.current = setTimeout(() => {
+            navigate(destination);
         }, 1500);
     };
 
@@ -150,6 +179,49 @@ export default function SignupPage() {
                     )}
 
                     <form id="signupForm" onSubmit={handleSubmit}>
+                        <div className="role-selector-group" role="radiogroup" aria-label="Account type">
+                            <span className="role-selector-label">Account Type</span>
+                            <div className="role-selector">
+                                <label
+                                    htmlFor="signupRoleBuyer"
+                                    className={`role-option ${accountType === 'buyer' ? 'selected' : ''}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        id="signupRoleBuyer"
+                                        name="accountType"
+                                        value="buyer"
+                                        checked={accountType === 'buyer'}
+                                        onChange={() => setAccountType('buyer')}
+                                    />
+                                    <span className="role-option-header">
+                                        <span className="role-option-title">Buyer</span>
+                                        <span className="role-option-indicator" aria-hidden="true"></span>
+                                    </span>
+                                    <span className="role-option-desc">Shop curated furniture &amp; track orders</span>
+                                </label>
+
+                                <label
+                                    htmlFor="signupRoleSeller"
+                                    className={`role-option ${accountType === 'seller' ? 'selected' : ''}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        id="signupRoleSeller"
+                                        name="accountType"
+                                        value="seller"
+                                        checked={accountType === 'seller'}
+                                        onChange={() => setAccountType('seller')}
+                                    />
+                                    <span className="role-option-header">
+                                        <span className="role-option-title">Seller</span>
+                                        <span className="role-option-indicator" aria-hidden="true"></span>
+                                    </span>
+                                    <span className="role-option-desc">List pieces &amp; manage your storefront</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div className="form-row">
                             <div className="form-group">
                                 <label htmlFor="firstName">First Name</label>

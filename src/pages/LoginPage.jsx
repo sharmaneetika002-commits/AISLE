@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, DEFAULT_ROLE, isValidRole } from '../context/AuthContext';
 import '../styles/login.css';
 
 const getSafeRedirect = (value) => {
@@ -23,12 +23,28 @@ export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [accountType, setAccountType] = useState(DEFAULT_ROLE);
     const [message, setMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
+    const redirectTimerRef = useRef(null);
+
+    useEffect(() => {
+        return () => {
+            if (redirectTimerRef.current) {
+                clearTimeout(redirectTimerRef.current);
+            }
+        };
+    }, []);
 
     const handleSubmit = (e) => {
         e.preventDefault();
         setMessage('');
+
+        if (!isValidRole(accountType)) {
+            setMessage('Please select whether to log in as a Buyer or Seller.');
+            setIsSuccess(false);
+            return;
+        }
 
         if (!email.trim() || !password) {
             setMessage('Please complete the login form.');
@@ -36,13 +52,21 @@ export default function LoginPage() {
             return;
         }
 
-        const res = login(email, password);
+        const res = login(email, password, accountType);
         setMessage(res.message);
-        setIsSuccess(res.success);
+        setIsSuccess(Boolean(res.success));
 
         if (res.success) {
-            setTimeout(() => {
-                navigate(redirectTarget || '/');
+            const destination =
+                res.role === 'seller'
+                    ? (redirectTarget && redirectTarget.startsWith('/seller') ? redirectTarget : '/seller/dashboard')
+                    : (redirectTarget && !redirectTarget.startsWith('/seller') ? redirectTarget : '/');
+
+            if (redirectTimerRef.current) {
+                clearTimeout(redirectTimerRef.current);
+            }
+            redirectTimerRef.current = setTimeout(() => {
+                navigate(destination);
             }, 1000);
         }
     };
@@ -95,6 +119,49 @@ export default function LoginPage() {
                     )}
 
                     <form id="loginForm" onSubmit={handleSubmit}>
+                        <div className="role-selector-group" role="radiogroup" aria-label="Account type">
+                            <span className="role-selector-label">Log In As</span>
+                            <div className="role-selector">
+                                <label
+                                    htmlFor="loginRoleBuyer"
+                                    className={`role-option ${accountType === 'buyer' ? 'selected' : ''}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        id="loginRoleBuyer"
+                                        name="accountType"
+                                        value="buyer"
+                                        checked={accountType === 'buyer'}
+                                        onChange={() => setAccountType('buyer')}
+                                    />
+                                    <span className="role-option-header">
+                                        <span className="role-option-title">Buyer</span>
+                                        <span className="role-option-indicator" aria-hidden="true"></span>
+                                    </span>
+                                    <span className="role-option-desc">Orders, cart &amp; wishlist</span>
+                                </label>
+
+                                <label
+                                    htmlFor="loginRoleSeller"
+                                    className={`role-option ${accountType === 'seller' ? 'selected' : ''}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        id="loginRoleSeller"
+                                        name="accountType"
+                                        value="seller"
+                                        checked={accountType === 'seller'}
+                                        onChange={() => setAccountType('seller')}
+                                    />
+                                    <span className="role-option-header">
+                                        <span className="role-option-title">Seller</span>
+                                        <span className="role-option-indicator" aria-hidden="true"></span>
+                                    </span>
+                                    <span className="role-option-desc">Seller dashboard &amp; listings</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div className="form-group">
                             <label htmlFor="email">Email Address</label>
                             <input
