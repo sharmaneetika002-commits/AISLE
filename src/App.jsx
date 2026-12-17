@@ -83,7 +83,7 @@ export default function App() {
                                 <Route
                                     path="/cart"
                                     element={
-                                        <RoleProtectedRoute allowedRoles={['buyer']} allowGuests>
+                                        <RoleProtectedRoute allowedRoles={['buyer', 'seller']} allowGuests>
                                             <MainLayout><CartPage /></MainLayout>
                                         </RoleProtectedRoute>
                                     }
@@ -91,7 +91,7 @@ export default function App() {
                                 <Route
                                     path="/checkout"
                                     element={
-                                        <RoleProtectedRoute allowedRoles={['buyer']} allowGuests>
+                                        <RoleProtectedRoute allowedRoles={['buyer','seller']} allowGuests>
                                             <MainLayout><CheckoutPage /></MainLayout>
                                         </RoleProtectedRoute>
                                     }
@@ -99,7 +99,7 @@ export default function App() {
                                 <Route
                                     path="/wishlist"
                                     element={
-                                        <RoleProtectedRoute allowedRoles={['buyer']} allowGuests>
+                                        <RoleProtectedRoute allowedRoles={['buyer','seller']} allowGuests>
                                             <MainLayout><WishlistPage /></MainLayout>
                                         </RoleProtectedRoute>
                                     }
@@ -107,13 +107,16 @@ export default function App() {
                                 <Route
                                     path="/account"
                                     element={
-                                        <RoleProtectedRoute allowedRoles={['buyer']}>
+                                        <RoleProtectedRoute allowedRoles={['buyer','seller']}>
                                             <MainLayout><AccountPage /></MainLayout>
                                         </RoleProtectedRoute>
                                     }
                                 />
 
                                 {/* Seller-only protected routes (destination component pending Monika's Seller Dashboard) */}
+
+                                {/* Seller-only protected routes */}
+
                                 <Route
                                     path="/seller"
                                     element={
@@ -122,27 +125,56 @@ export default function App() {
                                         </RoleProtectedRoute>
                                     }
                                 />
+
                                 <Route
                                     path="/seller/dashboard"
                                     element={
                                         <RoleProtectedRoute allowedRoles={['seller']}>
-                                            <SellerRoutePlaceholder />
-                                        </RoleProtectedRoute>
-                                    }
-                                />
-                                <Route
-                                    path="/seller/*"
-                                    element={
-                                        <RoleProtectedRoute allowedRoles={['seller']}>
-                                            <SellerRoutePlaceholder />
+                                            <SellerDashboard />
                                         </RoleProtectedRoute>
                                     }
                                 />
 
-                                {/* Seller registration */}
+                                <Route
+                                    path="/seller/add-product"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['seller']}>
+                                            <AddProduct />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
+
+                                <Route
+                                    path="/seller/products"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['seller']}>
+                                            <MyProducts />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
+
+                                <Route
+                                    path="/seller/edit-product/:productId"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['seller']}>
+                                            <EditProduct />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
+
                                 <Route
                                     path="/seller/register"
                                     element={<SellerRegistration />}
+                                />
+
+                                {/* Unknown seller routes */}
+                                <Route
+                                    path="/seller/*"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['seller']}>
+                                            <Navigate to="/seller/dashboard" replace />
+                                        </RoleProtectedRoute>
+                                    }
                                 />
 
                                 {/* Seller Studio */}
