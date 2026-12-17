@@ -1,12 +1,18 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { useAuth, DEFAULT_ROLE, isValidRole } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import '../styles/login.css';
 
 const getSafeRedirect = (value) => {
     if (typeof value !== 'string') return null;
+
     const trimmed = value.trim();
-    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+        return null;
+    }
+
     return trimmed;
 };
 
@@ -23,9 +29,9 @@ export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [accountType, setAccountType] = useState(DEFAULT_ROLE);
     const [message, setMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
+
     const redirectTimerRef = useRef(null);
 
     useEffect(() => {
@@ -40,31 +46,24 @@ export default function LoginPage() {
         e.preventDefault();
         setMessage('');
 
-        if (!isValidRole(accountType)) {
-            setMessage('Please select whether to log in as a Buyer or Seller.');
-            setIsSuccess(false);
-            return;
-        }
-
         if (!email.trim() || !password) {
             setMessage('Please complete the login form.');
             setIsSuccess(false);
             return;
         }
 
-        const res = login(email, password, accountType);
+        const res = login(email, password);
+
         setMessage(res.message);
         setIsSuccess(Boolean(res.success));
 
         if (res.success) {
-            const destination =
-                res.role === 'seller'
-                    ? (redirectTarget && redirectTarget.startsWith('/seller') ? redirectTarget : '/seller/dashboard')
-                    : (redirectTarget && !redirectTarget.startsWith('/seller') ? redirectTarget : '/');
+            const destination = redirectTarget || '/';
 
             if (redirectTimerRef.current) {
                 clearTimeout(redirectTimerRef.current);
             }
+
             redirectTimerRef.current = setTimeout(() => {
                 navigate(destination);
             }, 1000);
@@ -73,23 +72,23 @@ export default function LoginPage() {
 
     const handleForgotPassword = (e) => {
         e.preventDefault();
-        setMessage('For this demo, please create a new account if you cannot remember your password.');
+
+        setMessage(
+            'For this demo, please create a new account if you cannot remember your password.'
+        );
+
         setIsSuccess(false);
     };
 
     return (
         <div>
-            {/* HEADER */}
             <header>
-                <Link to="/" className="logo">
-                    AISLE
-                </Link>
+                <Link to="/" className="logo">AISLE</Link>
                 <Link to="/" className="back-home">
                     <span>←</span> Back to Home
                 </Link>
             </header>
 
-            {/* LOGIN SECTION */}
             <main className="login-section">
                 <div className="decor decor-one"></div>
                 <div className="decor decor-two"></div>
@@ -99,7 +98,8 @@ export default function LoginPage() {
                         <div className="small-title">Welcome Back</div>
                         <h1>Log In to Aisle</h1>
                         <p>
-                            Sign in to access your account,<br />
+                            Sign in to access your account,
+                            <br />
                             orders and wishlist.
                         </p>
                     </div>
@@ -119,49 +119,6 @@ export default function LoginPage() {
                     )}
 
                     <form id="loginForm" onSubmit={handleSubmit}>
-                        <div className="role-selector-group" role="radiogroup" aria-label="Account type">
-                            <span className="role-selector-label">Log In As</span>
-                            <div className="role-selector">
-                                <label
-                                    htmlFor="loginRoleBuyer"
-                                    className={`role-option ${accountType === 'buyer' ? 'selected' : ''}`}
-                                >
-                                    <input
-                                        type="radio"
-                                        id="loginRoleBuyer"
-                                        name="accountType"
-                                        value="buyer"
-                                        checked={accountType === 'buyer'}
-                                        onChange={() => setAccountType('buyer')}
-                                    />
-                                    <span className="role-option-header">
-                                        <span className="role-option-title">Buyer</span>
-                                        <span className="role-option-indicator" aria-hidden="true"></span>
-                                    </span>
-                                    <span className="role-option-desc">Orders, cart &amp; wishlist</span>
-                                </label>
-
-                                <label
-                                    htmlFor="loginRoleSeller"
-                                    className={`role-option ${accountType === 'seller' ? 'selected' : ''}`}
-                                >
-                                    <input
-                                        type="radio"
-                                        id="loginRoleSeller"
-                                        name="accountType"
-                                        value="seller"
-                                        checked={accountType === 'seller'}
-                                        onChange={() => setAccountType('seller')}
-                                    />
-                                    <span className="role-option-header">
-                                        <span className="role-option-title">Seller</span>
-                                        <span className="role-option-indicator" aria-hidden="true"></span>
-                                    </span>
-                                    <span className="role-option-desc">Seller dashboard &amp; listings</span>
-                                </label>
-                            </div>
-                        </div>
-
                         <div className="form-group">
                             <label htmlFor="email">Email Address</label>
                             <input
@@ -169,22 +126,24 @@ export default function LoginPage() {
                                 id="email"
                                 placeholder="you@example.com"
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={e => setEmail(e.target.value)}
                                 required
                             />
                         </div>
 
                         <div className="form-group">
                             <label htmlFor="password">Password</label>
+
                             <div className="input-wrapper">
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     id="password"
                                     placeholder="Enter your password"
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={e => setPassword(e.target.value)}
                                     required
                                 />
+
                                 <button
                                     type="button"
                                     className="show-password"
@@ -197,7 +156,11 @@ export default function LoginPage() {
                         </div>
 
                         <div className="forgot-row">
-                            <a href="#forgot" id="forgotPassword" onClick={handleForgotPassword}>
+                            <a
+                                href="#forgot"
+                                id="forgotPassword"
+                                onClick={handleForgotPassword}
+                            >
                                 Forgot password?
                             </a>
                         </div>

@@ -1,5 +1,11 @@
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, {
+    createContext,
+    useContext,
+    useState,
+    useEffect,
+    useCallback
+} from 'react';
 
 const AuthContext = createContext();
 
@@ -14,60 +20,99 @@ const SESSION_EMAIL_KEY = 'aisleUserEmail';
 const SESSION_ROLE_KEY = 'aisleUserRole';
 
 export function isValidRole(role) {
-    return role === 'buyer' || role === 'seller';
+    return VALID_ROLES.includes(role);
 }
 
+// Convert old single-role accounts into the new multi-role format.
+export function normalizeStoredRoles(user) {
+    if (Array.isArray(user?.roles)) {
+        const roles = [...new Set(user.roles.filter(isValidRole))];
+
+        if (!roles.includes('buyer')) roles.unshift('buyer');
+
+        return roles;
+    }
+
+    // Existing seller accounts gain buyer access too.
+    return user?.role === 'seller'
+        ? ['buyer', 'seller']
+        : ['buyer'];
+}
+
+// Backward compatibility for older components.
 export function normalizeStoredRole(role) {
-    return role === 'seller' ? 'seller' : DEFAULT_ROLE;
+    return role === 'seller' ? 'seller' : 'buyer';
+}
+
+function getPrimaryRole(roles) {
+    return roles.includes('seller') ? 'seller' : 'buyer';
 }
 
 function generateUserId() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    if (typeof crypto !== 'undefined' &&
+        typeof crypto.randomUUID === 'function') {
         return crypto.randomUUID();
     }
 
     return `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function normalizeEmail(email) {
+    return typeof email === 'string'
+        ? email.trim().toLowerCase()
+        : '';
+}
+
 function readJsonSafe(key) {
     try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : null;
-    } catch (e) {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : null;
+    } catch {
         return null;
     }
 }
 
-function normalizeEmail(email) {
-    return typeof email === 'string' ? email.trim().toLowerCase() : '';
+function normalizeUser(user) {
+    const roles = normalizeStoredRoles(user);
+
+    return {
+        ...user,
+        id: user.id || generateUserId(),
+        roles,
+        role: getPrimaryRole(roles),
+        isSeller: roles.includes('seller')
+    };
 }
 
 function readUsersRegistry() {
-    const storedUsers = readJsonSafe(USERS_STORAGE_KEY);
-
-    const registry = Array.isArray(storedUsers)
-        ? storedUsers
-            .filter((u) => u && typeof u === 'object' && normalizeEmail(u.email))
-            .map((u) => ({
-                ...u,
-                role: normalizeStoredRole(u.role)
-            }))
+    const stored = readJsonSafe(USERS_STORAGE_KEY);
+    const registry = Array.isArray(stored)
+        ? stored
+            .filter(user => user && normalizeEmail(user.email))
+            .map(normalizeUser)
         : [];
 
-    // Preserve any legacy single-user record in aisleUser if not yet in aisleUsers
-    const legacyUser = readJsonSafe(SESSION_USER_KEY);
+    const legacy = readJsonSafe(SESSION_USER_KEY);
 
-    if (legacyUser && typeof legacyUser === 'object' && normalizeEmail(legacyUser.email)) {
-        const legacyEmail = normalizeEmail(legacyUser.email);
-        const alreadyPresent = registry.some(
-            (u) => normalizeEmail(u.email) === legacyEmail
+    if (legacy && normalizeEmail(legacy.email)) {
+        const index = registry.findIndex(
+            user => normalizeEmail(user.email) ===
+                normalizeEmail(legacy.email)
         );
 
-        if (!alreadyPresent) {
-            registry.push({
-                ...legacyUser,
-                id: legacyUser.id || generateUserId(),
-                role: normalizeStoredRole(legacyUser.role)
+        if (index === -1) {
+            registry.push(normalizeUser(legacy));
+        } else {
+            // Preserve the richer existing account information.
+            registry[index] = normalizeUser({
+                ...registry[index],
+                ...legacy,
+                roles: [
+                    ...new Set([
+                        ...normalizeStoredRoles(registry[index]),
+                        ...normalizeStoredRoles(legacy)
+                    ])
+                ]
             });
         }
     }
@@ -76,88 +121,95 @@ function readUsersRegistry() {
 }
 
 function writeUsersRegistry(users) {
-    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    localStorage.setItem(
+        USERS_STORAGE_KEY,
+        JSON.stringify(users)
+    );
 }
 
-function syncUserInRegistry(userObj) {
-    if (!userObj || !normalizeEmail(userObj.email)) return;
+function syncUserInRegistry(user) {
+    if (!user || !normalizeEmail(user.email)) return;
 
     const registry = readUsersRegistry();
-    const targetEmail = normalizeEmail(userObj.email);
+    const normalized = normalizeUser(user);
 
-    const normalizedRecord = {
-        ...userObj,
-        id: userObj.id || generateUserId(),
-        role: normalizeStoredRole(userObj.role)
-    };
-
-    const existingIndex = registry.findIndex(
-        (u) =>
-            (normalizedRecord.id && u.id === normalizedRecord.id) ||
-            normalizeEmail(u.email) === targetEmail
+    const index = registry.findIndex(
+        item => item.id === normalized.id ||
+            normalizeEmail(item.email) === normalizeEmail(normalized.email)
     );
 
-    if (existingIndex >= 0) {
-        registry[existingIndex] = {
-            ...registry[existingIndex],
-            ...normalizedRecord
+    if (index >= 0) {
+        registry[index] = {
+            ...registry[index],
+            ...normalized,
+            roles: [
+                ...new Set([
+                    ...normalizeStoredRoles(registry[index]),
+                    ...normalized.roles
+                ])
+            ]
         };
     } else {
-        registry.push(normalizedRecord);
+        registry.push(normalized);
     }
 
     writeUsersRegistry(registry);
 }
 
+function writeSession(user) {
+    const normalized = normalizeUser(user);
+
+    localStorage.setItem(SESSION_USER_KEY, JSON.stringify(normalized));
+    localStorage.setItem(SESSION_SIGNED_IN_KEY, 'true');
+    localStorage.setItem(
+        SESSION_NAME_KEY,
+        normalized.firstName || normalized.name || ''
+    );
+    localStorage.setItem(SESSION_EMAIL_KEY, normalized.email);
+    localStorage.setItem(
+        SESSION_ROLE_KEY,
+        normalized.role
+    );
+
+    return normalized;
+}
+
 function readAuthState() {
-    const signed = localStorage.getItem(SESSION_SIGNED_IN_KEY) === 'true';
-
-    if (!signed) {
+    if (localStorage.getItem(SESSION_SIGNED_IN_KEY) !== 'true') {
         return {
             isSignedIn: false,
             currentUser: null,
             userName: '',
             userEmail: '',
-            userRole: null
+            userRole: null,
+            roles: []
         };
     }
 
-    const parsed = readJsonSafe(SESSION_USER_KEY);
+    const user = readJsonSafe(SESSION_USER_KEY);
 
-    if (!parsed || typeof parsed !== 'object') {
+    if (!user || typeof user !== 'object') {
         return {
             isSignedIn: false,
             currentUser: null,
             userName: '',
             userEmail: '',
-            userRole: null
+            userRole: null,
+            roles: []
         };
     }
 
-    const role = normalizeStoredRole(parsed.role);
-
-    const normalizedUser = {
-        ...parsed,
-        role
-    };
-
-    const storedName = localStorage.getItem(SESSION_NAME_KEY);
-    const storedEmail = localStorage.getItem(SESSION_EMAIL_KEY);
-
-    const name =
-        (storedName && storedName.trim()) ||
-        (normalizedUser.firstName || normalizedUser.name || '').trim();
-
-    const email =
-        (storedEmail && storedEmail.trim()) ||
-        (normalizedUser.email || '').trim();
+    const normalized = normalizeUser(user);
 
     return {
         isSignedIn: true,
-        currentUser: normalizedUser,
-        userName: name,
-        userEmail: email,
-        userRole: role
+        currentUser: normalized,
+        userName: localStorage.getItem(SESSION_NAME_KEY) ||
+            normalized.firstName || normalized.name || '',
+        userEmail: localStorage.getItem(SESSION_EMAIL_KEY) ||
+            normalized.email || '',
+        userRole: normalized.role,
+        roles: normalized.roles
     };
 }
 
@@ -165,23 +217,15 @@ export function AuthProvider({ children }) {
     const [authState, setAuthState] = useState(readAuthState);
 
     const refreshAuth = useCallback(() => {
-        const signed = localStorage.getItem(SESSION_SIGNED_IN_KEY) === 'true';
+        const signedIn =
+            localStorage.getItem(SESSION_SIGNED_IN_KEY) === 'true';
 
-        if (signed) {
-            const sessionUser = readJsonSafe(SESSION_USER_KEY);
+        if (signedIn) {
+            const user = readJsonSafe(SESSION_USER_KEY);
 
-            if (
-                sessionUser &&
-                typeof sessionUser === 'object' &&
-                normalizeEmail(sessionUser.email)
-            ) {
-                const role = normalizeStoredRole(sessionUser.role);
-
-                if (localStorage.getItem(SESSION_ROLE_KEY) !== role) {
-                    localStorage.setItem(SESSION_ROLE_KEY, role);
-                }
-
-                syncUserInRegistry({ ...sessionUser, role });
+            if (user?.email) {
+                const normalized = writeSession(user);
+                syncUserInRegistry(normalized);
             }
         }
 
@@ -189,89 +233,70 @@ export function AuthProvider({ children }) {
     }, []);
 
     const updateCurrentUser = (updates) => {
-        if (!currentUser || !updates || typeof updates !== 'object') {
+        const current = readJsonSafe(SESSION_USER_KEY);
+
+        if (
+            localStorage.getItem(SESSION_SIGNED_IN_KEY) !== 'true' ||
+            !current ||
+            !updates ||
+            typeof updates !== 'object'
+        ) {
             return false;
         }
 
-        // Preserve existing account details and update only the supplied fields.
-        const updatedUser = {
-            ...currentUser,
-            ...updates
-        };
+        const updated = normalizeUser({
+            ...current,
+            ...updates,
+            // Never accidentally discard existing roles.
+            roles: [
+                ...new Set([
+                    ...normalizeStoredRoles(current),
+                    ...(Array.isArray(updates.roles) ? updates.roles : []),
+                    ...(updates.role === 'seller' ? ['seller'] : [])
+                ])
+            ]
+        });
 
-        // Save the updated account.
-        localStorage.setItem(SESSION_USER_KEY, JSON.stringify(updatedUser));
+        writeSession(updated);
+        syncUserInRegistry(updated);
 
-        // Notify other components that the account has changed.
         window.dispatchEvent(new Event('aisleLoginUpdated'));
-
-        // Refresh AuthContext state.
         refreshAuth();
 
         return true;
     };
 
     const signup = (user) => {
-        if (!user || typeof user !== 'object') {
+        if (!user || !normalizeEmail(user.email) || !user.password) {
             return {
                 success: false,
-                message: 'Invalid registration details.'
-            };
-        }
-
-        if (!isValidRole(user.role)) {
-            return {
-                success: false,
-                message: 'Please select a valid account type (Buyer or Seller).'
-            };
-        }
-
-        const email = (user.email || '').trim();
-        const password = user.password || '';
-
-        if (!email || !password) {
-            return {
-                success: false,
-                message: 'Email and password are required to create an account.'
+                message: 'Please provide valid registration details.'
             };
         }
 
         const registry = readUsersRegistry();
-        const emailKey = normalizeEmail(email);
+        const email = normalizeEmail(user.email);
 
-        const existingUser = registry.find(
-            (u) => normalizeEmail(u.email) === emailKey
-        );
-
-        if (existingUser) {
+        if (registry.some(item => normalizeEmail(item.email) === email)) {
             return {
                 success: false,
                 message: 'An account with this email already exists. Please log in instead.'
             };
         }
 
-        const firstName = (user.firstName || '').trim();
-        const lastName = (user.lastName || '').trim();
-        const fullName = (user.name || `${firstName} ${lastName}`).trim();
 
-        const newUser = {
+        const newUser = normalizeUser({
             ...user,
-            id: user.id || generateUserId(),
-            firstName,
-            lastName,
-            name: fullName,
-            email,
-            password,
-            role: user.role
-        };
+            email: user.email.trim(),
+            roles: user.roles || ['buyer'],
+            role: user.role || 'buyer',
+            isSeller: (user.roles || ['buyer']).includes('seller')
+        });
 
-        writeUsersRegistry([...registry, newUser]);
 
-        localStorage.setItem(SESSION_USER_KEY, JSON.stringify(newUser));
-        localStorage.setItem(SESSION_SIGNED_IN_KEY, 'true');
-        localStorage.setItem(SESSION_NAME_KEY, newUser.firstName || newUser.name || '');
-        localStorage.setItem(SESSION_EMAIL_KEY, newUser.email);
-        localStorage.setItem(SESSION_ROLE_KEY, newUser.role);
+        registry.push(newUser);
+        writeUsersRegistry(registry);
+        writeSession(newUser);
 
         window.dispatchEvent(new Event('aisleLoginUpdated'));
         refreshAuth();
@@ -279,113 +304,70 @@ export function AuthProvider({ children }) {
         return {
             success: true,
             user: newUser,
-            role: newUser.role,
-            message: `Welcome to Aisle, ${newUser.firstName || newUser.name}! Your ${newUser.role} account has been created successfully.`
+            role: 'buyer',
+            roles: ['buyer'],
+            message: `Welcome to Aisle, ${newUser.firstName || newUser.name}! Your account has been created successfully.`
         };
     };
 
-    const login = (email, password, selectedRole = DEFAULT_ROLE) => {
-        if (!isValidRole(selectedRole)) {
-            return {
-                success: false,
-                message: 'Please select a valid account type (Buyer or Seller).'
-            };
-        }
-
+    // Login no longer asks for an account type.
+    const login = (email, password) => {
         const registry = readUsersRegistry();
-
-        if (registry.length === 0) {
-            return {
-                success: false,
-                message: 'No account found. Please create an account first.'
-            };
-        }
-
         const emailKey = normalizeEmail(email);
 
-        const matchedUser = registry.find(
-            (u) => normalizeEmail(u.email) === emailKey
+        const user = registry.find(
+            item => normalizeEmail(item.email) === emailKey
         );
 
-        if (!matchedUser || password !== (matchedUser.password || '')) {
+        if (!user || password !== (user.password || '')) {
             return {
                 success: false,
                 message: 'Incorrect email or password. Please try again.'
             };
         }
 
-        // Backward compatibility: existing accounts without a stored role default to buyer.
-        const actualRole = normalizeStoredRole(matchedUser.role);
+        const normalized = normalizeUser(user);
 
-        if (actualRole !== selectedRole) {
-            const actualLabel = actualRole === 'seller' ? 'Seller' : 'Buyer';
-
-            return {
-                success: false,
-                message: `This account is registered as a ${actualLabel}. Please select ${actualLabel} to log in.`
-            };
-        }
-
-        const sessionUser = {
-            ...matchedUser,
-            id: matchedUser.id || generateUserId(),
-            role: actualRole
-        };
-
-        syncUserInRegistry(sessionUser);
-
-        localStorage.setItem(SESSION_USER_KEY, JSON.stringify(sessionUser));
-        localStorage.setItem(SESSION_SIGNED_IN_KEY, 'true');
-        localStorage.setItem(SESSION_NAME_KEY, sessionUser.firstName || sessionUser.name || '');
-        localStorage.setItem(SESSION_EMAIL_KEY, sessionUser.email || '');
-        localStorage.setItem(SESSION_ROLE_KEY, actualRole);
+        syncUserInRegistry(normalized);
+        writeSession(normalized);
 
         window.dispatchEvent(new Event('aisleLoginUpdated'));
         refreshAuth();
 
         return {
             success: true,
-            user: sessionUser,
-            role: actualRole,
-            message: `Welcome back, ${sessionUser.firstName || sessionUser.name}!`
+            user: normalized,
+            role: normalized.role,
+            roles: normalized.roles,
+            message: `Welcome back, ${normalized.firstName || normalized.name}!`
         };
     };
 
     const logout = () => {
-        // Ensure any active user record is safely retained in aisleUsers before clearing session keys
-        const activeUser = readJsonSafe(SESSION_USER_KEY);
+        const current = readJsonSafe(SESSION_USER_KEY);
 
-        if (
-            activeUser &&
-            typeof activeUser === 'object' &&
-            normalizeEmail(activeUser.email)
-        ) {
-            syncUserInRegistry(activeUser);
+        if (current?.email) {
+            syncUserInRegistry(current);
         }
 
-        localStorage.removeItem(SESSION_SIGNED_IN_KEY);
-        localStorage.removeItem(SESSION_USER_KEY);
-        localStorage.removeItem(SESSION_NAME_KEY);
-        localStorage.removeItem(SESSION_EMAIL_KEY);
-        localStorage.removeItem(SESSION_ROLE_KEY);
-        localStorage.removeItem('currentUser');
-        localStorage.removeItem('loggedIn');
+        [
+            SESSION_SIGNED_IN_KEY,
+            SESSION_USER_KEY,
+            SESSION_NAME_KEY,
+            SESSION_EMAIL_KEY,
+            SESSION_ROLE_KEY,
+            'currentUser',
+            'loggedIn'
+        ].forEach(key => localStorage.removeItem(key));
 
         window.dispatchEvent(new Event('aisleLoginUpdated'));
         refreshAuth();
     };
 
     useEffect(() => {
-        // Migrate any pre-existing legacy aisleUser into aisleUsers on initial mount
-        const legacyUser = readJsonSafe(SESSION_USER_KEY);
-
-        if (
-            legacyUser &&
-            typeof legacyUser === 'object' &&
-            normalizeEmail(legacyUser.email)
-        ) {
-            syncUserInRegistry(legacyUser);
-        }
+        // Migrate old accounts without deleting their information.
+        const registry = readUsersRegistry();
+        writeUsersRegistry(registry);
 
         const handleSync = () => refreshAuth();
 
@@ -398,25 +380,34 @@ export function AuthProvider({ children }) {
         };
     }, [refreshAuth]);
 
-    const { isSignedIn, currentUser, userName, userEmail, userRole } = authState;
+    const {
+        isSignedIn,
+        currentUser,
+        userName,
+        userEmail,
+        userRole,
+        roles
+    } = authState;
+
+    const hasRole = role => roles.includes(role);
 
     return (
-        <AuthContext.Provider
-            value={{
-                isSignedIn,
-                currentUser,
-                userName,
-                userEmail,
-                userRole,
-                isBuyer: isSignedIn && userRole === 'buyer',
-                isSeller: isSignedIn && userRole === 'seller',
-                login,
-                signup,
-                logout,
-                refreshAuth,
-                updateCurrentUser
-            }}
-        >
+        <AuthContext.Provider value={{
+            isSignedIn,
+            currentUser,
+            userName,
+            userEmail,
+            userRole,
+            roles,
+            hasRole,
+            isBuyer: isSignedIn && hasRole('buyer'),
+            isSeller: isSignedIn && hasRole('seller'),
+            login,
+            signup,
+            logout,
+            refreshAuth,
+            updateCurrentUser
+        }}>
             {children}
         </AuthContext.Provider>
     );
