@@ -1,12 +1,8 @@
+
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-/**
- * Reusable role-based route protection component.
- * - Unauthenticated users are redirected to login (unless allowGuests is true).
- * - Authenticated users whose role is not in allowedRoles are redirected to their role's home.
- */
 export default function RoleProtectedRoute({
     children,
     allowedRoles = [],
@@ -14,7 +10,7 @@ export default function RoleProtectedRoute({
     unauthenticatedRedirect = '/login',
     unauthorizedRedirect
 }) {
-    const { isSignedIn, userRole } = useAuth();
+    const { isSignedIn, roles, userRole } = useAuth();
     const location = useLocation();
 
     if (!isSignedIn) {
@@ -22,7 +18,9 @@ export default function RoleProtectedRoute({
             return children || <Outlet />;
         }
 
-        const target = `${location.pathname}${location.search}${location.hash}`;
+        const target =
+            `${location.pathname}${location.search}${location.hash}`;
+
         return (
             <Navigate
                 to={`${unauthenticatedRedirect}?redirect=${encodeURIComponent(target)}`}
@@ -32,9 +30,14 @@ export default function RoleProtectedRoute({
         );
     }
 
-    if (!allowedRoles.includes(userRole)) {
+    const hasAccess =
+        allowedRoles.length === 0 ||
+        allowedRoles.some(role => roles.includes(role));
+
+    if (!hasAccess) {
         const fallbackPath =
-            unauthorizedRedirect || (userRole === 'seller' ? '/seller/dashboard' : '/');
+            unauthorizedRedirect ||
+            (roles.includes('seller') ? '/seller/dashboard' : '/');
 
         return (
             <Navigate

@@ -6,7 +6,13 @@ import '../styles/seller-form.css';
 
 function SellerRegistration() {
     const navigate = useNavigate();
-    const { currentUser, isSignedIn, updateCurrentUser } = useAuth();
+
+    const {
+        currentUser,
+        isSignedIn,
+        isSeller,
+        updateCurrentUser
+    } = useAuth();
 
     const [formData, setFormData] = useState({
         businessName: '',
@@ -22,7 +28,7 @@ function SellerRegistration() {
     const handleChange = (e) => {
         const { name, value } = e.target;
 
-        setFormData((prev) => ({
+        setFormData(prev => ({
             ...prev,
             [name]: value
         }));
@@ -56,6 +62,7 @@ function SellerRegistration() {
 
         try {
             const success = updateCurrentUser({
+                roles: ['buyer', 'seller'],
                 role: 'seller',
                 isSeller: true,
                 sellerProfile: {
@@ -71,10 +78,11 @@ function SellerRegistration() {
             if (success) {
                 navigate('/seller/dashboard');
             } else {
-                setError('Registration failed. Please sign in again and try.');
+                setError('Registration failed. Please try again.');
                 setLoading(false);
             }
         } catch (err) {
+            console.error('Seller registration failed:', err);
             setError('Something went wrong. Please try again.');
             setLoading(false);
         }
@@ -94,7 +102,7 @@ function SellerRegistration() {
         );
     }
 
-    if (currentUser.isSeller) {
+    if (isSeller) {
         return (
             <div className="seller-form-page">
                 <div className="seller-form-container">
@@ -116,7 +124,9 @@ function SellerRegistration() {
             <div className="seller-form-container">
 
                 <div className="seller-form-header">
-                    <span className="seller-form-eyebrow">AISLE SELLER STUDIO</span>
+                    <span className="seller-form-eyebrow">
+                        AISLE SELLER STUDIO
+                    </span>
                     <h1>Become a Seller</h1>
                     <p>
                         Turn your furniture business into something beautiful.
@@ -125,15 +135,14 @@ function SellerRegistration() {
                 </div>
 
                 <form onSubmit={handleSubmit}>
-
                     <div className="seller-form-group">
                         <label>Business Name *</label>
                         <input
                             type="text"
                             name="businessName"
-                            placeholder="Enter your business name"
                             value={formData.businessName}
                             onChange={handleChange}
+                            placeholder="Enter your business name"
                             required
                         />
                     </div>
@@ -155,10 +164,10 @@ function SellerRegistration() {
                         <input
                             type="tel"
                             name="businessPhone"
-                            placeholder="Enter your 10-digit phone number"
                             value={formData.businessPhone}
                             onChange={handleChange}
                             maxLength="10"
+                            placeholder="Enter your 10-digit phone number"
                             required
                         />
                     </div>
@@ -167,10 +176,10 @@ function SellerRegistration() {
                         <label>Business Address *</label>
                         <textarea
                             name="businessAddress"
-                            placeholder="Enter your business address"
                             value={formData.businessAddress}
                             onChange={handleChange}
                             rows="3"
+                            placeholder="Enter your business address"
                             required
                         />
                     </div>
@@ -179,18 +188,16 @@ function SellerRegistration() {
                         <label>About Your Business *</label>
                         <textarea
                             name="businessDescription"
-                            placeholder="Tell customers about the furniture you sell..."
                             value={formData.businessDescription}
                             onChange={handleChange}
                             rows="4"
+                            placeholder="Tell customers about the furniture you sell..."
                             required
                         />
                     </div>
 
                     {error && (
-                        <p className="seller-form-error">
-                            {error}
-                        </p>
+                        <p className="seller-form-error">{error}</p>
                     )}
 
                     <button
@@ -200,13 +207,11 @@ function SellerRegistration() {
                     >
                         {loading ? 'Registering...' : 'Register as Seller'}
                     </button>
-
                 </form>
 
                 <p className="seller-form-footer">
-                    Your existing AISLE buyer account will remain unchanged.
+                    Your existing buyer account and shopping information will remain unchanged.
                 </p>
-
             </div>
         </div>
     );
