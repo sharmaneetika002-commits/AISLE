@@ -9,8 +9,7 @@ import {
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { useSelector, useDispatch } from 'react-redux';
-import { toggleWishlist as toggleWishlistAction } from '../features/wishlist/wishlistSlice';
+import { useWishlist } from '../context/WishlistContext';
 import '../styles/products.css';
 
 const USER_REVIEWS_STORAGE_KEY = 'aisleUserReviews';
@@ -119,19 +118,11 @@ export default function ProductsPage() {
     const { isSignedIn, currentUser, userName, userEmail } = useAuth();
     const { showToast } = useToast();
 
-    const dispatch = useDispatch();
-
-    const wishlist = useSelector(
-        (state) => state.wishlist?.wishlist || []
-    );
-
-    const isWishlisted = (id) => {
-        return wishlist.some(item => item.id === id);
-    };
-
-    const toggleWishlist = (product) => {
-        dispatch(toggleWishlistAction(product));
-    };
+    const {
+        wishlist,
+        isWishlisted,
+        toggleWishlist
+    } = useWishlist();
 
 
     const [selectedCategories, setSelectedCategories] = useState([]);
@@ -147,36 +138,36 @@ export default function ProductsPage() {
     const [reviewRatingFilter, setReviewRatingFilter] = useState('all');
     const [userReviewsByProduct, setUserReviewsByProduct] = useState(readStoredUserReviews);
     // Seller-added products from localStorage
-const [sellerProducts, setSellerProducts] = useState(getAllSellerProducts);
+    const [sellerProducts, setSellerProducts] = useState(getAllSellerProducts);
 
-// Combine original AISLE products with seller-added products
-const catalogueProducts = useMemo(
-    () => [...products, ...sellerProducts],
-    [sellerProducts]
-);
+    // Combine original AISLE products with seller-added products
+    const catalogueProducts = useMemo(
+        () => [...products, ...sellerProducts],
+        [sellerProducts]
+    );
 
-// Refresh seller products whenever the seller adds, edits or deletes a product
-useEffect(() => {
-    const refreshSellerProducts = () => {
-        setSellerProducts(getAllSellerProducts());
-    };
+    // Refresh seller products whenever the seller adds, edits or deletes a product
+    useEffect(() => {
+        const refreshSellerProducts = () => {
+            setSellerProducts(getAllSellerProducts());
+        };
 
-    window.addEventListener(SELLER_PRODUCTS_EVENT, refreshSellerProducts);
+        window.addEventListener(SELLER_PRODUCTS_EVENT, refreshSellerProducts);
 
-    // Also listen for changes made in another browser tab
-    const handleStorage = (event) => {
-        if (event.key === SELLER_PRODUCTS_STORAGE_KEY) {
-            refreshSellerProducts();
-        }
-    };
+        // Also listen for changes made in another browser tab
+        const handleStorage = (event) => {
+            if (event.key === SELLER_PRODUCTS_STORAGE_KEY) {
+                refreshSellerProducts();
+            }
+        };
 
-    window.addEventListener('storage', handleStorage);
+        window.addEventListener('storage', handleStorage);
 
-    return () => {
-        window.removeEventListener(SELLER_PRODUCTS_EVENT, refreshSellerProducts);
-        window.removeEventListener('storage', handleStorage);
-    };
-}, []);
+        return () => {
+            window.removeEventListener(SELLER_PRODUCTS_EVENT, refreshSellerProducts);
+            window.removeEventListener('storage', handleStorage);
+        };
+    }, []);
 
     // Write a Review state
     const [showReviewForm, setShowReviewForm] = useState(false);

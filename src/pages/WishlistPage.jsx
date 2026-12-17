@@ -1,54 +1,22 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
 
-import {
-    removeFromWishlist as removeFromWishlistAction
-} from '../features/wishlist/wishlistSlice';
-
-import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 import { formatPrice } from '../data/products';
 
 import '../styles/wishlist.css';
 
 export default function WishlistPage() {
-    const dispatch = useDispatch();
 
-    const { addToCart } = useCart();
-
-    // Get wishlist from Redux
-    const wishlist = useSelector(
-        (state) => state.wishlist?.wishlist || []
-    );
+    // Get wishlist from React Context
+    const {
+        wishlist,
+        removeFromWishlist,
+        addToCartFromWishlist
+    } = useWishlist();
 
     const wishlistCount = wishlist.length;
-
-    // Remove a product from the wishlist
-    const removeFromWishlist = (id) => {
-        dispatch(removeFromWishlistAction(id));
-    };
-
-    // Add a wishlist product to the cart
-    const addToCartFromWishlist = (id) => {
-        const product = wishlist.find(
-            (item) => item.id === id
-        );
-
-        if (!product) {
-            return;
-        }
-
-        // Prevent adding out-of-stock products
-        if (Number(product.stock ?? 1) <= 0) {
-            return;
-        }
-
-        addToCart({
-            ...product,
-            quantity: 1
-        });
-    };
 
     return (
         <main className="wishlist-page">
@@ -76,13 +44,12 @@ export default function WishlistPage() {
                 </Link>
             </section>
 
-
             {/* WISHLIST PRODUCTS */}
             <section className="wishlist-section">
 
                 {wishlist.length === 0 ? (
 
-                    // EMPTY WISHLIST
+                    /* EMPTY WISHLIST */
                     <div
                         id="emptyWishlist"
                         className="empty-wishlist"
@@ -108,7 +75,7 @@ export default function WishlistPage() {
 
                 ) : (
 
-                    // WISHLIST GRID
+                    /* WISHLIST GRID */
                     <div
                         id="wishlistGrid"
                         className="wishlist-grid"
@@ -147,7 +114,6 @@ export default function WishlistPage() {
 
                                     </div>
 
-
                                     {/* PRODUCT DETAILS */}
                                     <div className="wishlist-details">
 
@@ -163,16 +129,12 @@ export default function WishlistPage() {
                                             {product.brand || 'AISLE'}
                                         </p>
 
-
                                         {/* PRICE */}
                                         <div className="wishlist-price-row">
-
                                             <span className="wishlist-price">
                                                 {formatPrice(product.price)}
                                             </span>
-
                                         </div>
-
 
                                         {/* STOCK STATUS */}
                                         <div
@@ -185,7 +147,6 @@ export default function WishlistPage() {
                                                 : 'In Stock'}
                                         </div>
 
-
                                         {/* ACTION BUTTONS */}
                                         <div className="wishlist-actions">
 
@@ -193,9 +154,7 @@ export default function WishlistPage() {
                                                 type="button"
                                                 className="add-cart-button"
                                                 onClick={() =>
-                                                    addToCartFromWishlist(
-                                                        product.id
-                                                    )
+                                                    addToCartFromWishlist(product.id)
                                                 }
                                                 disabled={outOfStock}
                                             >
@@ -204,14 +163,11 @@ export default function WishlistPage() {
                                                     : 'Add to Cart'}
                                             </button>
 
-
                                             <button
                                                 type="button"
                                                 className="remove-wishlist-button"
                                                 onClick={() =>
-                                                    removeFromWishlist(
-                                                        product.id
-                                                    )
+                                                    removeFromWishlist(product.id)
                                                 }
                                             >
                                                 Remove from Wishlist
@@ -226,7 +182,6 @@ export default function WishlistPage() {
                         })}
 
                     </div>
-
                 )}
 
             </section>

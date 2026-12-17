@@ -107,7 +107,7 @@ export default function Navbar() {
 
                     {isSignedIn && userInitial ? (
                         <Link
-                            to={userRole === 'seller' ? '/seller/dashboard' : '/account'}
+                           to="/account"
                             className="account-btn"
                             id="accountBtn"
                             aria-label={`Account: ${userName}`}
